@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI Live Chart Vision Pro — IQ Option & Exnova Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "@google/genai": "https://esm.run/@google/genai"
+      }
+    }
+  </script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#06080C',
+            terminal: '#0D1118',
+            panel: '#141A24',
+            elevated: '#1B2332',
+            gold: {
+              400: '#F5C518',
+              500: '#D4AF37',
+              600: '#B59224',
+            },
+            bull: '#10B981',
+            bear: '#EF4444',
+          },
+          animation: {
+            'scan-beam': 'scanBeam 3s linear infinite',
+            'pulse-fast': 'pulse 1.4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          },
+          keyframes: {
+            scanBeam: {
+              '0%': { top: '2%', opacity: '0.15' },
+              '50%': { opacity: '0.85' },
+              '100%': { top: '96%', opacity: '0.15' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #06080C;
+      color: #E2E8F0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0D1118;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #283449;
+      border-radius: 9999px;
+    }
+    .hud-grid {
+      background-image:
+        linear-gradient(to right, rgba(212, 175, 55, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(212, 175, 55, 0.14) 1px, transparent 1px);
+      background-size: 44px 44px;
+    }
+    .screen-enhance {
+      filter: contrast(1.18) saturate(1.15) brightness(1.03);
+    }
+    input[type="range"] {
+      accent-color: #F5C518;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-gold-500/30 selection:text-gold-400">
+
+  <!-- TOP INSTITUTIONAL HEADER -->
+  <header class="sticky top-0 z-40 bg-terminal/95 backdrop-blur-md border-b border-slate-800/90 px-3 py-2">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand + Live Status -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-gold-400/20 to-gold-600/5 border border-gold-500/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-mono font-extrabold text-sm sm:text-base tracking-tight text-white">
+              AI CHART VISION <span class="text-gold-400">PRO</span>
+            </h1>
+            <span id="headerStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              <span id="headerStatusDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="headerStatusText">INICIANDO CÁMARA</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 font-mono hidden sm:block">IQ Option & Exnova • OTC / Forex / Cripto / Índices • SMC & Acción del Precio</p>
+        </div>
+      </div>
+
+      <!-- Broker Asset Picker + Timeframe + Methodology + Modals -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <!-- Searchable Asset Selector Button -->
+        <button id="btnOpenAssetPicker" class="flex items-center gap-2 bg-panel hover:bg-elevated border border-gold-500/45 text-white font-mono text-xs font-bold rounded-lg px-2.5 py-1.5 transition shadow-sm">
+          <span id="selectedAssetBadge" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-gold-500/20 text-gold-400 border border-gold-500/30">OTC</span>
+          <span id="selectedAssetLabel" class="truncate max-w-[125px] sm:max-w-[165px]">EUR/USD (OTC)</span>
+          <svg class="w-3.5 h-3.5 text-gold-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        <!-- Timeframe Selector (Binary/Digital + Spot) -->
+        <select id="timeframeSelect" aria-label="Temporalidad" class="bg-panel border border-slate-700/90 text-slate-100 font-mono text-xs font-semibold rounded-lg px-2 py-1.5 focus:outline-none focus:border-gold-500">
+          <optgroup label="Binarias / Turbo (IQ & Exnova)">
+            <option value="5s">5s</option>
+            <option value="15s">15s</option>
+            <option value="30s">30s</option>
+            <option value="1m" selected>1m</option>
+            <option value="2m">2m</option>
+            <option value="5m">5m</option>
+          </optgroup>
+          <optgroup label="Intradía / Swing">
+            <option value="15m">15m</option>
+            <option value="30m">30m</option>
+            <option value="1H">1H</option>
+            <option value="4H">4H</option>
+            <option value="1D">1D</option>
+          </optgroup>
+        </select>
+
+        <!-- Methodology Selector -->
+        <select id="methodSelect" aria-label="Enfoque Técnico" class="bg-panel border border-slate-700/90 text-slate-100 font-mono text-xs font-semibold rounded-lg px-2 py-1.5 focus:outline-none focus:border-gold-500">
+          <option value="ALL_IN_ONE">Híbrido Total (SMC + Acción Precio)</option>
+          <option value="BINARY_SCALP">Opciones Binarias / OTC (1m-5m)</option>
+          <option value="SMC_ICT">SMC / ICT Institucional</option>
+          <option value="PRICE_ACTION">Acción del Precio & Velas</option>
+          <option value="CLASSIC">Chartismo & Indicadores</option>
+        </select>
+
+        <!-- Camera Help Guide -->
+        <button id="btnOpenCamHelp" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-mono text-xs font-bold flex items-center gap-1.5 transition" title="Guía de conexión de cámara">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <circle cx="12" cy="13" r="3"/>
+          </svg>
+          <span class="hidden md:inline">Conectar Cámara</span>
+        </button>
+
+        <!-- Knowledge Base Button -->
+        <button id="btnOpenEncyclopedia" class="px-2.5 py-1.5 rounded-lg bg-panel hover:bg-elevated border border-slate-700/90 text-slate-200 font-mono text-xs font-semibold flex items-center gap-1.5 transition" title="Enciclopedia Técnica">
+          <svg class="w-3.5 h-3.5 text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+          </svg>
+          <span class="hidden lg:inline">Enciclopedia</span>
+        </button>
+
+        <!-- Settings / Gemini API Key -->
+        <button id="btnOpenSettings" class="px-2.5 py-1.5 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/40 text-gold-400 font-mono text-xs font-bold flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span id="engineBadgeText">IA Local</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+    <!-- LEFT / TOP PRIMARY COLUMN: LIVE CAMERA HUD (7 COLS ON DESKTOP) -->
+    <section class="lg:col-span-7 flex flex-col gap-2.5">
+
+      <!-- Camera Lens & Hardware Bar -->
+      <div class="bg-terminal border border-slate-800 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="btnStartCameraTop" class="px-3 py-1.5 rounded-lg bg-bull hover:bg-emerald-400 text-obsidian font-mono text-xs font-extrabold flex items-center gap-1.5 transition shadow-lg shadow-bull/10">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M23 7l-7 5 7 5V7z"/>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+            </svg>
+            <span>Activar Cámara</span>
+          </button>
+
+          <button id="btnFlipCamera" class="px-2.5 py-1.5 rounded-lg bg-panel hover:bg-elevated border border-slate-700 text-slate-200 font-mono text-xs font-semibold flex items-center gap-1 transition" title="Cambiar entre cámara trasera y frontal">
+            <svg class="w-3.5 h-3.5 text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/>
+              <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>
+            </svg>
+            <span id="facingLabel">Trasera</span>
+          </button>
+
+          <select id="cameraDeviceSelect" aria-label="Seleccionar lente de cámara" class="bg-panel border border-slate-700 text-slate-300 font-mono text-[11px] rounded-lg px-2 py-1.5 max-w-[140px] sm:max-w-[190px] truncate focus:outline-none focus:border-gold-500">
+            <option value="">Lente automático</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Torch Button -->
+          <button id="btnToggleTorch" class="px-2.5 py-1.5 rounded-lg bg-panel hover:bg-elevated border border-slate-700 text-slate-300 font-mono text-xs font-semibold flex items-center gap-1 transition" title="Linterna / Flash">
+            <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            <span class="hidden sm:inline">Luz</span>
+          </button>
+
+          <!-- Screen Anti-Glare Filter -->
+          <button id="btnToggleEnhance" class="px-2.5 py-1.5 rounded-lg bg-gold-500/20 border border-gold-500/50 text-gold-400 font-mono text-xs font-bold transition" title="Mejora nitidez de monitores y pantallas">
+            Nitidez Pantalla
+          </button>
+
+          <!-- Grid Toggle -->
+          <button id="btnToggleGrid" class="px-2.5 py-1.5 rounded-lg bg-gold-500/20 border border-gold-500/50 text-gold-400 font-mono text-xs font-bold transition" title="Mostrar/Ocultar retícula HUD">
+            HUD
+          </button>
+        </div>
+      </div>
+
+      <!-- PRIMARY CAMERA VIEWFINDER -->
+      <div id="viewportContainer" class="relative w-full aspect-[4/3] sm:aspect-[16/10] bg-obsidian rounded-2xl border-2 border-slate-800 overflow-hidden shadow-2xl select-none">
+
+        <!-- Live Video Stream -->
+        <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover screen-enhance transition-transform duration-150 origin-center"></video>
+
+        <!-- Static Snapshot Preview (when user uses Native Camera or Uploads Image) -->
+        <img id="snapshotPreview" alt="Vista previa de gráfica capturada" class="hidden w-full h-full object-contain bg-obsidian screen-enhance transition-transform duration-150 origin-center" />
+
+        <!-- HUD Overlay Layer -->
+        <div id="hudOverlay" class="absolute inset-0 pointer-events-none hud-grid">
+          <!-- Corner Reticles -->
+          <div class="absolute top-3 left-3 w-7 h-7 border-t-2 border-l-2 border-gold-400"></div>
+          <div class="absolute top-3 right-3 w-7 h-7 border-t-2 border-r-2 border-gold-400"></div>
+          <div class="absolute bottom-3 left-3 w-7 h-7 border-b-2 border-l-2 border-gold-400"></div>
+          <div class="absolute bottom-3 right-3 w-7 h-7 border-b-2 border-r-2 border-gold-400"></div>
+
+          <!-- Center Framing Box -->
+          <div class="absolute inset-x-[10%] inset-y-[14%] border border-dashed border-gold-400/40 rounded-lg flex items-start justify-between p-2">
+            <span id="hudAssetTag" class="bg-obsidian/85 backdrop-blur px-2 py-0.5 rounded text-[10px] font-mono text-gold-400 border border-gold-500/30">
+              EUR/USD (OTC) • 1m
+            </span>
+            <span id="hudResolutionTag" class="bg-obsidian/85 backdrop-blur px-2 py-0.5 rounded text-[10px] font-mono text-slate-300 border border-slate-700">
+              ZOOM 1.0x
+            </span>
+          </div>
+
+          <!-- Interactive Horizontal S/R Reference Line -->
+          <div id="srGuideLine" style="top: 50%;" class="absolute inset-x-0 border-t border-dashed border-cyan-400/80 flex justify-end pr-3">
+            <span class="bg-cyan-950/90 text-cyan-300 border border-cyan-500/40 text-[9px] font-mono px-1.5 py-0.2 rounded -mt-2.5">
+              NIVEL S/R
+            </span>
+          </div>
+
+          <!-- Active Scanning Beam -->
+          <div id="scanBeam" class="hidden absolute inset-x-4 h-0.5 bg-gradient-to-r from-transparent via-gold-400 to-transparent shadow-[0_0_15px_#F5C518] animate-scan-beam"></div>
+        </div>
+
+        <!-- Bottom-Left Live Signal Pill -->
+        <div id="liveSignalPill" class="hidden absolute bottom-3 left-3 z-20 bg-obsidian/90 backdrop-blur-md border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-2 pointer-events-none">
+          <span id="pillDirectionDot" class="w-2.5 h-2.5 rounded-full bg-bull"></span>
+          <span id="pillDirectionText" class="font-mono text-xs font-extrabold text-white">ALCISTA</span>
+          <span id="pillConfidenceText" class="font-mono text-[11px] text-gold-400 font-bold">84%</span>
+        </div>
+
+        <!-- Return to Live Stream Pill (shown when viewing static photo) -->
+        <button id="btnResumeLiveVideo" class="hidden absolute top-3 right-3 z-20 bg-bull hover:bg-emerald-400 text-obsidian font-mono text-xs font-extrabold px-3 py-1.5 rounded-lg shadow-lg flex items-center gap-1.5">
+          <span>● Volver a Cámara en Vivo</span>
+        </button>
+
+        <!-- CAMERA FALLBACK / PERMISSION & ENVIRONMENT DIAGNOSTIC OVERLAY -->
+        <div id="cameraFallbackOverlay" class="absolute inset-0 z-30 bg-obsidian/95 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center overflow-y-auto">
+          <div class="w-12 h-12 rounded-2xl bg-gold-500/15 border border-gold-500/40 flex items-center justify-center mb-2.5 shrink-0">
+            <svg class="w-6 h-6 text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+          </div>
+          <h2 id="fallbackTitle" class="font-mono font-extrabold text-sm sm:text-base text-white mb-1">
+            Conectar Cámara en Vivo
+          </h2>
+          <p id="fallbackMessage" class="text-xs text-slate-300 max-w-md mb-2 leading-relaxed">
+            Apunta la cámara trasera de tu teléfono a la pantalla de IQ Option, Exnova, TradingView o MetaTrader para analizar velas y estructura en tiempo real.
+          </p>
+
+          <!-- Automatic Environment Diagnostic Banner -->
+          <div id="envDiagnosticBox" class="w-full max-w-md mb-3 px-3 py-2 rounded-xl bg-panel border border-amber-500/40 text-left">
+            <p id="envDiagnosticTitle" class="font-mono text-[11px] font-bold text-amber-300">Diagnóstico de conexión:</p>
+            <p id="envDiagnosticBody" class="text-[11px] text-slate-300 mt-0.5 leading-snug">Listo para solicitar acceso al sensor de cámara.</p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-2 w-full max-w-md">
+            <button id="btnRetryCamera" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-bull hover:bg-emerald-400 text-obsidian font-mono text-xs font-extrabold flex items-center justify-center gap-2 transition shadow-lg">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M23 7l-7 5 7 5V7z"/>
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+              </svg>
+              <span>ENCENDER CÁMARA EN VIVO</span>
+            </button>
+
+            <!-- Direct Native Phone Camera Capture (Works even inside iframes or strict webviews!) -->
+            <label for="nativeCameraInput" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian font-mono text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer transition shadow-lg">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                <circle cx="12" cy="13" r="4"/>
+              </svg>
+              <span>CÁMARA NATIVA DEL TELÉFONO</span>
+            </label>
+          </div>
+
+          <div class="mt-2.5 flex items-center justify-center gap-3 text-[11px] font-mono">
+            <label for="galleryUploadInput" class="text-slate-300 hover:text-gold-400 underline cursor-pointer">
+              Subir captura de pantalla
+            </label>
+            <span class="text-slate-600">•</span>
+            <button id="btnShowCamStepsInline" class="text-emerald-400 hover:text-emerald-300 underline">
+              ¿Por qué no enciende en Android?
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden File Inputs -->
+      <input id="nativeCameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+      <input id="galleryUploadInput" type="file" accept="image/*" class="hidden" />
+
+      <!-- ZOOM & PRIMARY SHUTTER ACTION DECK -->
+      <div class="bg-terminal border border-slate-800 rounded-2xl p-3 flex flex-col gap-3">
+        <!-- Digital Zoom Slider + Quick Native Photo -->
+        <div class="flex items-center gap-3">
+          <span class="font-mono text-[11px] text-slate-400 font-bold shrink-0">ZOOM</span>
+          <input id="zoomSlider" type="range" min="1" max="3" step="0.1" value="1" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+          <span id="zoomValueText" class="font-mono text-xs text-gold-400 font-bold w-10 text-right">1.0x</span>
+          <label for="nativeCameraInput" class="shrink-0 px-2.5 py-1 rounded-lg bg-panel hover:bg-elevated border border-slate-700 text-slate-200 font-mono text-[11px] font-semibold cursor-pointer" title="Tomar foto directa con cámara del teléfono">
+            📷 Foto
+          </label>
+          <label for="galleryUploadInput" class="shrink-0 px-2.5 py-1 rounded-lg bg-panel hover:bg-elevated border border-slate-700 text-slate-200 font-mono text-[11px] font-semibold cursor-pointer" title="Subir captura">
+            🖼️ Subir
+          </label>
+        </div>
+
+        <!-- Primary Scan & Auto Live Loop Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <button id="btnScanNow" class="sm:col-span-7 py-3 px-4 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-yellow-300 text-obsidian font-mono text-xs sm:text-sm font-extrabold tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-gold-500/15 transition active:scale-[0.99]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+              <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+              <line x1="7" y1="12" x2="17" y2="12"/>
+            </svg>
+            <span id="btnScanNowText">ESCANEAR GRÁFICA AHORA</span>
+          </button>
+
+          <button id="btnToggleAutoLoop" class="sm:col-span-5 py-3 px-4 rounded-xl bg-panel hover:bg-elevated border border-slate-700 text-slate-200 font-mono text-xs font-extrabold flex items-center justify-center gap-2 transition">
+            <span id="autoLoopDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+            <span id="autoLoopText">AUTO EN VIVO (6s)</span>
+          </button>
+        </div>
+
+        <!-- Auto Loop Progress Bar -->
+        <div id="autoLoopBarWrapper" class="hidden w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+          <div id="autoLoopProgressBar" class="bg-gold-400 h-full w-0 transition-all duration-200"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT / BOTTOM SECONDARY COLUMN: REAL-TIME DIAGNOSTIC TERMINAL (5 COLS ON DESKTOP) -->
+    <section class="lg:col-span-5 flex flex-col gap-3">
+
+      <!-- Directional Verdict Hero Card -->
+      <div id="verdictCard" class="bg-terminal border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-widest text-slate-400">DIAGNÓSTICO DE LECTURA</span>
+            <div class="flex items-center gap-2.5 mt-1">
+              <span id="verdictBadge" class="px-3 py-1 rounded-lg font-mono text-sm font-extrabold bg-slate-800 text-slate-300 border border-slate-700">
+                EN ESPERA DE CAPTURA
+              </span>
+              <span id="verdictConfidence" class="font-mono text-lg font-extrabold text-gold-400">--%</span>
+            </div>
+          </div>
+          <div class="text-right font-mono">
+            <span id="analysisSourceTag" class="inline-block px-2 py-0.5 rounded text-[10px] bg-elevated text-slate-300 border border-slate-700">
+              LISTO
+            </span>
+            <p id="analysisTimestamp" class="text-[10px] text-slate-500 mt-1">--:--:--</p>
+          </div>
+        </div>
+
+        <p id="verdictHeadline" class="text-xs sm:text-sm text-slate-200 font-medium leading-relaxed">
+          Selecciona tu par de <strong class="text-gold-400">IQ Option o Exnova</strong> (incluyendo mercados OTC), encuadra las velas y pulsa <strong class="text-gold-400">ESCANEAR GRÁFICA AHORA</strong>.
+        </p>
+
+        <!-- Binary / Expiration & Risk Metrics Row -->
+        <div class="grid grid-cols-4 gap-2 mt-3 pt-3 border-t border-slate-800/90 font-mono">
+          <div class="bg-panel rounded-lg p-2 border border-slate-800">
+            <span class="block text-[9px] text-slate-400">EXPIRACIÓN</span>
+            <span id="planExpiry" class="text-xs font-bold text-gold-400">--</span>
+          </div>
+          <div class="bg-panel rounded-lg p-2 border border-slate-800">
+            <span class="block text-[9px] text-slate-400">ENTRADA</span>
+            <span id="planEntry" class="text-xs font-bold text-white">--</span>
+          </div>
+          <div class="bg-panel rounded-lg p-2 border border-slate-800">
+            <span class="block text-[9px] text-slate-400">STOP LOSS</span>
+            <span id="planSL" class="text-xs font-bold text-bear">--</span>
+          </div>
+          <div class="bg-panel rounded-lg p-2 border border-slate-800">
+            <span class="block text-[9px] text-slate-400">TP / R:R</span>
+            <span id="planTP" class="text-xs font-bold text-bull">--</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Technical Breakdown Grid (SMC, Price Action, Liquidity, Patterns) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="bg-terminal border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-mono text-[11px] font-bold text-gold-400">ESTRUCTURA (BOS / CHoCH)</span>
+            <span id="trendTag" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">NEUTRAL</span>
+          </div>
+          <p id="structureDetail" class="text-xs text-slate-300 leading-relaxed">
+            Sin lectura activa. Escanea el gráfico para identificar rompimientos estructurales o rangos de consolidación.
+          </p>
+        </div>
+
+        <div class="bg-terminal border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-mono text-[11px] font-bold text-cyan-400">LIQUIDEZ & ZONAS POI</span>
+            <span class="font-mono text-[10px] text-slate-400">OB / FVG</span>
+          </div>
+          <p id="liquidityDetail" class="text-xs text-slate-300 leading-relaxed">
+            Detección de barridos de máximos/mínimos, bloques de órdenes institucionales y desequilibrios de precio.
+          </p>
+        </div>
+
+        <div class="bg-terminal border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-mono text-[11px] font-bold text-emerald-400">VELAS & ACCIÓN DEL PRECIO</span>
+            <span class="font-mono text-[10px] text-slate-400">PATRÓN</span>
+          </div>
+          <p id="candlesDetail" class="text-xs text-slate-300 leading-relaxed">
+            Evaluación de rechazo en mechas, velas envolventes, pin bars y agotamiento en soportes/resistencias.
+          </p>
+        </div>
+
+        <div class="bg-terminal border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-mono text-[11px] font-bold text-amber-400">GATILLO & GESTIÓN</span>
+            <span id="rrBadge" class="font-mono text-[10px] text-gold-400">R:R --</span>
+          </div>
+          <p id="riskDetail" class="text-xs text-slate-300 leading-relaxed">
+            Confirmación recomendada antes de ejecutar CALL/PUT o Buy/Sell y regla de invalidación.
+          </p>
+        </div>
+      </div>
+
+      <!-- Session Scan History & Export -->
+      <div class="bg-terminal border border-slate-800 rounded-2xl p-3 flex-1 flex flex-col min-h-[175px]">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <h3 class="font-mono text-xs font-extrabold text-white">BITÁCORA DE ESCANEOS</h3>
+            <span id="historyCountBadge" class="px-1.5 py-0.5 rounded bg-elevated font-mono text-[10px] text-gold-400">0</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btnExportMd" class="px-2 py-1 rounded bg-panel hover:bg-elevated border border-slate-700 font-mono text-[10px] text-slate-300 transition">.MD</button>
+            <button id="btnExportJson" class="px-2 py-1 rounded bg-panel hover:bg-elevated border border-slate-700 font-mono text-[10px] text-slate-300 transition">.JSON</button>
+            <button id="btnClearHistory" class="px-2 py-1 rounded bg-panel hover:bg-bear/20 border border-slate-700 font-mono text-[10px] text-slate-400 hover:text-bear transition">Limpiar</button>
+          </div>
+        </div>
+
+        <div id="historyList" class="flex-1 overflow-y-auto space-y-2 max-h-[220px] pr-1">
+          <div class="text-center py-6 text-xs text-slate-500 font-mono">
+            Tus escaneos en vivo aparecerán aquí con miniatura y diagnóstico completo.
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- MODAL 1: IQ OPTION & EXNOVA ASSET PICKER (+120 ASSETS) -->
+  <div id="assetPickerModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-terminal border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-3.5 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="font-mono font-extrabold text-sm sm:text-base text-gold-400">ACTIVOS IQ OPTION & EXNOVA</h2>
+          <p class="text-[11px] text-slate-400">Selecciona mercado OTC, Forex, Cripto, Índices, Materias Primas o Acciones</p>
+        </div>
+        <button id="btnCloseAssetPicker" class="px-3 py-1 rounded-lg bg-panel hover:bg-elevated border border-slate-700 text-xs font-mono text-slate-300">Cerrar</button>
+      </div>
+
+      <!-- Search + Category Filter Tabs -->
+      <div class="p-3 border-b border-slate-800 space-y-2.5 bg-obsidian/60">
+        <input id="assetSearchInput" type="text" placeholder="Buscar par o activo (ej. EUR/USD, OTC, XAU, BTC, US30, GBP/JPY)..." class="w-full bg-panel border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white font-mono focus:outline-none focus:border-gold-500" />
+        <div id="assetCategoryTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button data-cat="ALL" class="asset-cat-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-gold-500 text-obsidian shrink-0">Todos</button>
+          <button data-cat="OTC" class="asset-cat-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-panel text-slate-300 border border-slate-700 shrink-0">OTC 24/7</button>
+          <button data-cat="FOREX" class="asset-cat-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-panel text-slate-300 border border-slate-700 shrink-0">Forex</button>
+          <button data-cat="CRYPTO" class="asset-cat-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-panel text-slate-300 border border-slate-700 shrink-0">Cripto</button>
+          <button data-cat="INDICES" class="asset-cat-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-panel text-slate-300 border border-slate-700 shrink-0">Índices</button>
+          <button data-cat="COMMODITIES" class="asset-cat-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-panel text-slate-300 border border-slate-700 shrink-0">Materias</button>
+          <button data-cat="STOCKS" class="asset-cat-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-panel text-slate-300 border border-slate-700 shrink-0">Acciones</button>
+        </div>
+      </div>
+
+      <!-- Asset List -->
+      <div id="assetGridList" class="p-3 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: ANDROID CHROME CAMERA CONNECTION ASSISTANT -->
+  <div id="camHelpModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-terminal border border-slate-700 rounded-2xl max-w-xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="font-mono font-extrabold text-sm sm:text-base text-emerald-400">GUÍA: ACTIVAR CÁMARA EN ANDROID CHROME</h2>
+        <button id="btnCloseCamHelp" class="px-3 py-1 rounded-lg bg-panel hover:bg-elevated border border-slate-700 text-xs font-mono text-slate-300">Cerrar</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-xs text-slate-300 leading-relaxed">
+        <div class="bg-panel border border-amber-500/40 rounded-xl p-3">
+          <p class="font-mono font-bold text-amber-300 mb-1">¿Por qué a veces no enciende el video en vivo?</p>
+          <p>Por seguridad de Google Chrome en Android, el video continuo (<code class="text-gold-400">getUserMedia</code>) solo se habilita cuando la web abre en una pestaña directa bajo <strong class="text-white">HTTPS</strong>. Si la abres dentro de una vista previa incrustada o como archivo local (<code class="text-gold-400">file://</code>), Chrome bloquea el stream.</p>
+        </div>
+
+        <div class="bg-panel border border-slate-800 rounded-xl p-3 space-y-1.5">
+          <h3 class="font-mono font-bold text-gold-400">Opción A: Usar ya mismo sin configurar nada</h3>
+          <p>Pulsa el botón dorado <strong class="text-white">CÁMARA NATIVA DEL TELÉFONO</strong> en el visor. Ese botón abre directamente la app de cámara de tu Samsung, tomas foto al gráfico de IQ Option o Exnova y la analiza al instante.</p>
+        </div>
+
+        <div class="bg-panel border border-slate-800 rounded-xl p-3 space-y-1.5">
+          <h3 class="font-mono font-bold text-emerald-400">Opción B: Tener video continuo 100% en vivo en Chrome</h3>
+          <ol class="list-decimal list-inside space-y-1 text-slate-300">
+            <li>Guarda este código como un archivo llamado <strong class="text-white">index.html</strong>.</li>
+            <li>Súbelo gratis arrastrándolo a <strong class="text-gold-400">app.netlify.com/drop</strong> (o Vercel / GitHub Pages) para obtener tu enlace <strong class="text-white">https://</strong>.</li>
+            <li>Abre ese enlace directamente en <strong class="text-white">Google Chrome</strong> en tu teléfono.</li>
+            <li>Toca el ícono de candado/ajustes junto a la URL → <strong class="text-white">Permisos</strong> → <strong class="text-white">Cámara</strong> → <strong class="text-emerald-400">Permitir</strong>.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: SETTINGS & GEMINI API KEY -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-terminal border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-mono font-extrabold text-base text-gold-400">MOTOR DE VISIÓN IA</h2>
+        <button id="btnCloseSettings" class="text-slate-400 hover:text-white font-mono text-sm">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+        La app incluye un <strong>Analizador Óptico Local</strong> instantáneo sin claves. Para activar lectura profunda multimodal con <strong>Gemini 2.5 Flash</strong> (Order Blocks, liquidez, FVG y patrones complejos), ingresa tu API Key de Google AI Studio:
+      </p>
+      <label class="block font-mono text-[11px] text-slate-400 mb-1">GEMINI API KEY (OPCIONAL — LOCALSTORAGE)</label>
+      <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full bg-obsidian border border-slate-700 rounded-xl px-3 py-2.5 text-xs font-mono text-white focus:outline-none focus:border-gold-500 mb-3" />
+
+      <label class="block font-mono text-[11px] text-slate-400 mb-1">INTERVALO DE ESCANEO AUTOMÁTICO (SEGUNDOS)</label>
+      <select id="loopIntervalSelect" class="w-full bg-obsidian border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white mb-4">
+        <option value="4000">Cada 4 segundos (Turbo / 1m)</option>
+        <option value="6000" selected>Cada 6 segundos (Recomendado)</option>
+        <option value="10000">Cada 10 segundos (Intradía)</option>
+      </select>
+
+      <div class="flex items-center justify-end gap-2">
+        <button id="btnRemoveKey" class="px-3 py-2 rounded-xl bg-panel hover:bg-bear/20 text-xs font-mono text-slate-300">Borrar Key</button>
+        <button id="btnSaveSettings" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian font-mono text-xs font-extrabold">Guardar Ajustes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: TRADING KNOWLEDGE ENCYCLOPEDIA -->
+  <div id="encyclopediaModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-terminal border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="font-mono font-extrabold text-base text-gold-400">ENCICLOPEDIA TÉCNICA & OTC / BINARIAS</h2>
+          <p class="text-[11px] text-slate-400">Smart Money (SMC/ICT), Acción del Precio, Velas, Chartismo y Gestión de Riesgo</p>
+        </div>
+        <button id="btnCloseEncyclopedia" class="px-3 py-1 rounded-lg bg-panel hover:bg-elevated border border-slate-700 text-xs font-mono text-slate-300">Cerrar</button>
+      </div>
+      <div class="p-3 border-b border-slate-800">
+        <input id="encyclopediaSearch" type="text" placeholder="Buscar concepto (ej. Order Block, OTC, Pin Bar, FVG, Martingala, RSI)..." class="w-full bg-obsidian border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white font-mono focus:outline-none focus:border-gold-500" />
+      </div>
+      <div id="encyclopediaContent" class="p-4 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </div>
+  </div>
+
+  <canvas id="captureCanvas" class="hidden"></canvas>
+
+  <script type="module">
+    import { GoogleGenAI } from '@google/genai';
+
+    // =========================================================================
+    // 1. COMPLETE IQ OPTION & EXNOVA ASSET CATALOG (OTC, FOREX, CRYPTO, INDICES, COMMODITIES, STOCKS)
+    // =========================================================================
+    const BROKER_ASSETS = [
+      // OTC 24/7 (IQ Option & Exnova Core)
+      { symbol: 'EUR/USD (OTC)', name: 'Euro / Dólar EEUU OTC', cat: 'OTC' },
+      { symbol: 'GBP/USD (OTC)', name: 'Libra Esterlina / Dólar OTC', cat: 'OTC' },
+      { symbol: 'USD/JPY (OTC)', name: 'Dólar EEUU / Yen Japonés OTC', cat: 'OTC' },
+      { symbol: 'GBP/JPY (OTC)', name: 'Libra Esterlina / Yen OTC', cat: 'OTC' },
+      { symbol: 'EUR/JPY (OTC)', name: 'Euro / Yen Japonés OTC', cat: 'OTC' },
+      { symbol: 'EUR/GBP (OTC)', name: 'Euro / Libra Esterlina OTC', cat: 'OTC' },
+      { symbol: 'AUD/CAD (OTC)', name: 'Dólar Australiano / Canadiense OTC', cat: 'OTC' },
+      { symbol: 'AUD/USD (OTC)', name: 'Dólar Australiano / EEUU OTC', cat: 'OTC' },
+      { symbol: 'AUD/JPY (OTC)', name: 'Dólar Australiano / Yen OTC', cat: 'OTC' },
+      { symbol: 'NZD/USD (OTC)', name: 'Dólar Neozelandés / EEUU OTC', cat: 'OTC' },
+      { symbol: 'USD/CAD (OTC)', name: 'Dólar EEUU / Canadiense OTC', cat: 'OTC' },
+      { symbol: 'USD/CHF (OTC)', name: 'Dólar EEUU / Franco Suizo OTC', cat: 'OTC' },
+      { symbol: 'USD/BRL (OTC)', name: 'Dólar EEUU / Real Brasileño OTC', cat: 'OTC' },
+      { symbol: 'USD/INR (OTC)', name: 'Dólar EEUU / Rupia India OTC', cat: 'OTC' },
+      { symbol: 'USD/MXN (OTC)', name: 'Dólar EEUU / Peso Mexicano OTC', cat: 'OTC' },
+      { symbol: 'USD/ZAR (OTC)', name: 'Dólar EEUU / Rand Sudafricano OTC', cat: 'OTC' },
+      { symbol: 'USD/TRY (OTC)', name: 'Dólar EEUU / Lira Turca OTC', cat: 'OTC' },
+      { symbol: 'XAU/USD Oro (OTC)', name: 'Oro Spot OTC', cat: 'OTC' },
+      { symbol: 'XAG/USD Plata (OTC)', name: 'Plata Spot OTC', cat: 'OTC' },
+      { symbol: 'BTC/USD (OTC)', name: 'Bitcoin OTC', cat: 'OTC' },
+      { symbol: 'ETH/USD (OTC)', name: 'Ethereum OTC', cat: 'OTC' },
+      { symbol: 'SOL/USD (OTC)', name: 'Solana OTC', cat: 'OTC' },
+      { symbol: 'XRP/USD (OTC)', name: 'Ripple OTC', cat: 'OTC' },
+      { symbol: 'US30 (OTC)', name: 'Dow Jones 30 OTC', cat: 'OTC' },
+      { symbol: 'US100 / NAS100 (OTC)', name: 'Nasdaq 100 OTC', cat: 'OTC' },
+      { symbol: 'SPX500 (OTC)', name: 'S&P 500 OTC', cat: 'OTC' },
+      { symbol: 'AAPL (OTC)', name: 'Apple Inc. OTC', cat: 'OTC' },
+      { symbol: 'TSLA (OTC)', name: 'Tesla Inc. OTC', cat: 'OTC' },
+      { symbol: 'AMZN (OTC)', name: 'Amazon OTC', cat: 'OTC' },
+      { symbol: 'NVDA (OTC)', name: 'NVIDIA OTC', cat: 'OTC' },
+      { symbol: 'META (OTC)', name: 'Meta Platforms OTC', cat: 'OTC' },
+      { symbol: 'GOOGL (OTC)', name: 'Alphabet Google OTC', cat: 'OTC' },
+      { symbol: 'MSFT (OTC)', name: 'Microsoft OTC', cat: 'OTC' },
+
+      // FOREX MAJORS, MINORS & EXOTICS
+      { symbol: 'EUR/USD', name: 'Euro / Dólar EEUU', cat: 'FOREX' },
+      { symbol: 'GBP/USD', name: 'Libra Esterlina / Dólar EEUU', cat: 'FOREX' },
+      { symbol: 'USD/JPY', name: 'Dólar EEUU / Yen Japonés', cat: 'FOREX' },
+      { symbol: 'USD/CHF', name: 'Dólar EEUU / Franco Suizo', cat: 'FOREX' },
+      { symbol: 'AUD/USD', name: 'Dólar Australiano / EEUU', cat: 'FOREX' },
+      { symbol: 'USD/CAD', name: 'Dólar EEUU / Canadiense', cat: 'FOREX' },
+      { symbol: 'NZD/USD', name: 'Dólar Neozelandés / EEUU', cat: 'FOREX' },
+      { symbol: 'EUR/GBP', name: 'Euro / Libra Esterlina', cat: 'FOREX' },
+      { symbol: 'EUR/JPY', name: 'Euro / Yen Japonés', cat: 'FOREX' },
+      { symbol: 'GBP/JPY', name: 'Libra Esterlina / Yen Japonés', cat: 'FOREX' },
+      { symbol: 'EUR/AUD', name: 'Euro / Dólar Australiano', cat: 'FOREX' },
+      { symbol: 'EUR/CAD', name: 'Euro / Dólar Canadiense', cat: 'FOREX' },
+      { symbol: 'EUR/CHF', name: 'Euro / Franco Suizo', cat: 'FOREX' },
+      { symbol: 'EUR/NZD', name: 'Euro / Dólar Neozelandés', cat: 'FOREX' },
+      { symbol: 'GBP/AUD', name: 'Libra / Dólar Australiano', cat: 'FOREX' },
+      { symbol: 'GBP/CAD', name: 'Libra / Dólar Canadiense', cat: 'FOREX' },
+      { symbol: 'GBP/CHF', name: 'Libra / Franco Suizo', cat: 'FOREX' },
+      { symbol: 'GBP/NZD', name: 'Libra / Dólar Neozelandés', cat: 'FOREX' },
+      { symbol: 'AUD/JPY', name: 'Dólar Australiano / Yen', cat: 'FOREX' },
+      { symbol: 'AUD/CAD', name: 'Dólar Australiano / Canadiense', cat: 'FOREX' },
+      { symbol: 'AUD/CHF', name: 'Dólar Australiano / Franco Suizo', cat: 'FOREX' },
+      { symbol: 'AUD/NZD', name: 'Dólar Australiano / Neozelandés', cat: 'FOREX' },
+      { symbol: 'CAD/JPY', name: 'Dólar Canadiense / Yen', cat: 'FOREX' },
+      { symbol: 'CAD/CHF', name: 'Dólar Canadiense / Franco Suizo', cat: 'FOREX' },
+      { symbol: 'CHF/JPY', name: 'Franco Suizo / Yen Japonés', cat: 'FOREX' },
+      { symbol: 'NZD/JPY', name: 'Dólar Neozelandés / Yen', cat: 'FOREX' },
+      { symbol: 'NZD/CAD', name: 'Dólar Neozelandés / Canadiense', cat: 'FOREX' },
+      { symbol: 'NZD/CHF', name: 'Dólar Neozelandés / Franco Suizo', cat: 'FOREX' },
+      { symbol: 'USD/MXN', name: 'Dólar EEUU / Peso Mexicano', cat: 'FOREX' },
+      { symbol: 'USD/BRL', name: 'Dólar EEUU / Real Brasileño', cat: 'FOREX' },
+      { symbol: 'USD/ZAR', name: 'Dólar EEUU / Rand Sudafricano', cat: 'FOREX' },
+      { symbol: 'USD/TRY', name: 'Dólar EEUU / Lira Turca', cat: 'FOREX' },
+      { symbol: 'USD/SGD', name: 'Dólar EEUU / Singapur', cat: 'FOREX' },
+      { symbol: 'USD/HKD', name: 'Dólar EEUU / Hong Kong', cat: 'FOREX' },
+      { symbol: 'USD/NOK', name: 'Dólar EEUU / Corona Noruega', cat: 'FOREX' },
+      { symbol: 'USD/SEK', name: 'Dólar EEUU / Corona Sueca', cat: 'FOREX' },
+      { symbol: 'USD/PLN', name: 'Dólar EEUU / Zloty Polaco', cat: 'FOREX' },
+
+      // CRYPTOCURRENCIES
+      { symbol: 'BTC/USD', name: 'Bitcoin', cat: 'CRYPTO' },
+      { symbol: 'ETH/USD', name: 'Ethereum', cat: 'CRYPTO' },
+      { symbol: 'SOL/USD', name: 'Solana', cat: 'CRYPTO' },
+      { symbol: 'XRP/USD', name: 'Ripple XRP', cat: 'CRYPTO' },
+      { symbol: 'BNB/USD', name: 'Binance Coin', cat: 'CRYPTO' },
+      { symbol: 'ADA/USD', name: 'Cardano', cat: 'CRYPTO' },
+      { symbol: 'DOGE/USD', name: 'Dogecoin', cat: 'CRYPTO' },
+      { symbol: 'TON/USD', name: 'Toncoin', cat: 'CRYPTO' },
+      { symbol: 'AVAX/USD', name: 'Avalanche', cat: 'CRYPTO' },
+      { symbol: 'DOT/USD', name: 'Polkadot', cat: 'CRYPTO' },
+      { symbol: 'LINK/USD', name: 'Chainlink', cat: 'CRYPTO' },
+      { symbol: 'LTC/USD', name: 'Litecoin', cat: 'CRYPTO' },
+      { symbol: 'BCH/USD', name: 'Bitcoin Cash', cat: 'CRYPTO' },
+      { symbol: 'TRX/USD', name: 'TRON', cat: 'CRYPTO' },
+      { symbol: 'SHIB/USD', name: 'Shiba Inu', cat: 'CRYPTO' },
+      { symbol: 'PEPE/USD', name: 'Pepe Coin', cat: 'CRYPTO' },
+      { symbol: 'NEAR/USD', name: 'NEAR Protocol', cat: 'CRYPTO' },
+      { symbol: 'APT/USD', name: 'Aptos', cat: 'CRYPTO' },
+      { symbol: 'SUI/USD', name: 'Sui', cat: 'CRYPTO' },
+
+      // INDICES
+      { symbol: 'US30', name: 'Dow Jones Industrial Average', cat: 'INDICES' },
+      { symbol: 'US100 / NAS100', name: 'Nasdaq 100 Tech', cat: 'INDICES' },
+      { symbol: 'SPX500', name: 'S&P 500 Index', cat: 'INDICES' },
+      { symbol: 'US2000', name: 'Russell 2000', cat: 'INDICES' },
+      { symbol: 'GER40 / DAX', name: 'Alemania DAX 40', cat: 'INDICES' },
+      { symbol: 'UK100 / FTSE', name: 'Reino Unido FTSE 100', cat: 'INDICES' },
+      { symbol: 'FRA40 / CAC40', name: 'Francia CAC 40', cat: 'INDICES' },
+      { symbol: 'ESP35 / IBEX', name: 'España IBEX 35', cat: 'INDICES' },
+      { symbol: 'EU50', name: 'Euro Stoxx 50', cat: 'INDICES' },
+      { symbol: 'JPN225 / NIKKEI', name: 'Japón Nikkei 225', cat: 'INDICES' },
+      { symbol: 'HK50 / HSI', name: 'Hong Kong Hang Seng 50', cat: 'INDICES' },
+      { symbol: 'AUS200', name: 'Australia ASX 200', cat: 'INDICES' },
+
+      // COMMODITIES
+      { symbol: 'XAU/USD (Oro)', name: 'Oro Spot / Dólar', cat: 'COMMODITIES' },
+      { symbol: 'XAG/USD (Plata)', name: 'Plata Spot / Dólar', cat: 'COMMODITIES' },
+      { symbol: 'USOIL (WTI)', name: 'Petróleo Crudo WTI', cat: 'COMMODITIES' },
+      { symbol: 'UKOIL (Brent)', name: 'Petróleo Crudo Brent', cat: 'COMMODITIES' },
+      { symbol: 'XNG/USD (Gas Natural)', name: 'Gas Natural Henry Hub', cat: 'COMMODITIES' },
+      { symbol: 'XPT/USD (Platino)', name: 'Platino Spot', cat: 'COMMODITIES' },
+      { symbol: 'XPD/USD (Paladio)', name: 'Paladio Spot', cat: 'COMMODITIES' },
+      { symbol: 'COPPER (Cobre)', name: 'Cobre Futuros', cat: 'COMMODITIES' },
+
+      // STOCKS
+      { symbol: 'AAPL', name: 'Apple Inc.', cat: 'STOCKS' },
+      { symbol: 'TSLA', name: 'Tesla Inc.', cat: 'STOCKS' },
+      { symbol: 'NVDA', name: 'NVIDIA Corporation', cat: 'STOCKS' },
+      { symbol: 'MSFT', name: 'Microsoft Corporation', cat: 'STOCKS' },
+      { symbol: 'AMZN', name: 'Amazon.com Inc.', cat: 'STOCKS' },
+      { symbol: 'GOOGL', name: 'Alphabet Inc.', cat: 'STOCKS' },
+      { symbol: 'META', name: 'Meta Platforms Inc.', cat: 'STOCKS' },
+      { symbol: 'NFLX', name: 'Netflix Inc.', cat: 'STOCKS' },
+      { symbol: 'AMD', name: 'Advanced Micro Devices', cat: 'STOCKS' },
+      { symbol: 'INTC', name: 'Intel Corporation', cat: 'STOCKS' },
+      { symbol: 'BABA', name: 'Alibaba Group', cat: 'STOCKS' },
+      { symbol: 'COIN', name: 'Coinbase Global', cat: 'STOCKS' },
+      { symbol: 'PYPL', name: 'PayPal Holdings', cat: 'STOCKS' },
+      { symbol: 'DIS', name: 'Walt Disney Co.', cat: 'STOCKS' },
+      { symbol: 'KO', name: 'Coca-Cola Company', cat: 'STOCKS' },
+      { symbol: 'MCD', name: 'McDonald’s Corp.', cat: 'STOCKS' },
+    ];
+
+    // =========================================================================
+    // 2. KNOWLEDGE BASE (SMC, OTC, PRICE ACTION, CANDLES, CHARTISM, RISK)
+    // =========================================================================
+    const KNOWLEDGE_ITEMS = [
+      {
+        category: 'OTC & Binarias (IQ / Exnova)',
+        title: 'Algoritmo OTC & Rechazo en Números Redondos',
+        desc: 'Los mercados OTC operan con algoritmos de liquidez sintética. Los niveles terminados en .000 y .500 actúan como imanes de barrido de mechas antes de revertir en 1m-2m.',
+      },
+      {
+        category: 'Smart Money (SMC/ICT)',
+        title: 'BOS vs CHoCH (Estructura)',
+        desc: 'BOS confirma continuación de tendencia rompiendo un máximo/mínimo estructural. CHoCH alerta el primer cambio de carácter tras tocar un POI mayor.',
+      },
+      {
+        category: 'Smart Money (SMC/ICT)',
+        title: 'Order Block (OB) & Fair Value Gap (FVG)',
+        desc: 'El OB es la última vela contraria antes de un impulso fuerte con ineficiencia (FVG). Son las zonas de mayor probabilidad para retesteo institucional.',
+      },
+      {
+        category: 'Smart Money (SMC/ICT)',
+        title: 'Barrido de Liquidez (Liquidity Sweep)',
+        desc: 'Ruptura falsa sobre doble techo (EQH) o bajo doble suelo (EQL) con mecha larga para activar stops antes de impulsar en sentido contrario.',
+      },
+      {
+        category: 'Velas & Acción del Precio',
+        title: 'Pin Bar & Envolvente en S/R',
+        desc: 'Vela con mecha superior/inferior ≥ 65% del rango total cerrando en extremo opuesto sobre soporte o resistencia clave. Gatillo clásico de rechazo.',
+      },
+      {
+        category: 'Gestión de Riesgo',
+        title: 'Control Emocional & Sin Martingala Agresiva',
+        desc: 'Limita cada entrada al 1%-3% de tu banca. Si pierdes 2-3 operaciones seguidas en OTC, detén la sesión y cambia de activo.',
+      },
+    ];
+
+    // =========================================================================
+    // 3. APPLICATION STATE & DOM REFERENCES
+    // =========================================================================
+    const state = {
+      stream: null,
+      facingMode: 'environment',
+      selectedDeviceId: '',
+      torchOn: false,
+      zoom: 1.0,
+      enhanceOn: true,
+      gridOn: true,
+      isStaticSnapshot: false,
+      isScanning: false,
+      autoLoopActive: false,
+      autoLoopTimer: null,
+      autoLoopProgressTimer: null,
+      loopIntervalMs: Number(localStorage.getItem('chart_vision_loop_ms')) || 6000,
+      apiKey: localStorage.getItem('chart_vision_gemini_key') || '',
+      selectedAsset: BROKER_ASSETS[0],
+      assetFilterCat: 'ALL',
+      history: [],
+    };
+
+    const el = {
+      cameraVideo: document.getElementById('cameraVideo'),
+      snapshotPreview: document.getElementById('snapshotPreview'),
+      cameraFallbackOverlay: document.getElementById('cameraFallbackOverlay'),
+      fallbackTitle: document.getElementById('fallbackTitle'),
+      fallbackMessage: document.getElementById('fallbackMessage'),
+      envDiagnosticTitle: document.getElementById('envDiagnosticTitle'),
+      envDiagnosticBody: document.getElementById('envDiagnosticBody'),
+      headerStatusBadge: document.getElementById('headerStatusBadge'),
+      headerStatusDot: document.getElementById('headerStatusDot'),
+      headerStatusText: document.getElementById('headerStatusText'),
+      selectedAssetBadge: document.getElementById('selectedAssetBadge'),
+      selectedAssetLabel: document.getElementById('selectedAssetLabel'),
+      timeframeSelect: document.getElementById('timeframeSelect'),
+      methodSelect: document.getElementById('methodSelect'),
+      hudAssetTag: document.getElementById('hudAssetTag'),
+      hudResolutionTag: document.getElementById('hudResolutionTag'),
+      hudOverlay: document.getElementById('hudOverlay'),
+      srGuideLine: document.getElementById('srGuideLine'),
+      scanBeam: document.getElementById('scanBeam'),
+      zoomSlider: document.getElementById('zoomSlider'),
+      zoomValueText: document.getElementById('zoomValueText'),
+      cameraDeviceSelect: document.getElementById('cameraDeviceSelect'),
+      facingLabel: document.getElementById('facingLabel'),
+      btnResumeLiveVideo: document.getElementById('btnResumeLiveVideo'),
+      btnScanNow: document.getElementById('btnScanNow'),
+      btnScanNowText: document.getElementById('btnScanNowText'),
+      btnToggleAutoLoop: document.getElementById('btnToggleAutoLoop'),
+      autoLoopDot: document.getElementById('autoLoopDot'),
+      autoLoopText: document.getElementById('autoLoopText'),
+      autoLoopBarWrapper: document.getElementById('autoLoopBarWrapper'),
+      autoLoopProgressBar: document.getElementById('autoLoopProgressBar'),
+      engineBadgeText: document.getElementById('engineBadgeText'),
+      verdictBadge: document.getElementById('verdictBadge'),
+      verdictConfidence: document.getElementById('verdictConfidence'),
+      verdictHeadline: document.getElementById('verdictHeadline'),
+      analysisSourceTag: document.getElementById('analysisSourceTag'),
+      analysisTimestamp: document.getElementById('analysisTimestamp'),
+      planExpiry: document.getElementById('planExpiry'),
+      planEntry: document.getElementById('planEntry'),
+      planSL: document.getElementById('planSL'),
+      planTP: document.getElementById('planTP'),
+      trendTag: document.getElementById('trendTag'),
+      structureDetail: document.getElementById('structureDetail'),
+      liquidityDetail: document.getElementById('liquidityDetail'),
+      candlesDetail: document.getElementById('candlesDetail'),
+      riskDetail: document.getElementById('riskDetail'),
+      rrBadge: document.getElementById('rrBadge'),
+      liveSignalPill: document.getElementById('liveSignalPill'),
+      pillDirectionDot: document.getElementById('pillDirectionDot'),
+      pillDirectionText: document.getElementById('pillDirectionText'),
+      pillConfidenceText: document.getElementById('pillConfidenceText'),
+      historyCountBadge: document.getElementById('historyCountBadge'),
+      historyList: document.getElementById('historyList'),
+      captureCanvas: document.getElementById('captureCanvas'),
+    };
+
+    // =========================================================================
+    // 4. ENVIRONMENT DIAGNOSTIC & LIVE WEBRTC CAMERA ENGINE
+    // =========================================================================
+    function diagnoseEnvironment() {
+      const inIframe = window.self !== window.top;
+      const isFile = window.location.protocol === 'file:';
+      const isSecure = window.isSecureContext;
+
+      if (inIframe) {
+        el.envDiagnosticTitle.textContent = 'Aviso: Estás dentro de una vista previa incrustada';
+        el.envDiagnosticBody.textContent =
+          'Los navegadores bloquean el stream continuo dentro de iframes. Usa el botón dorado "CÁMARA NATIVA DEL TELÉFONO" ahora mismo, o abre el archivo index.html en una URL HTTPS propia.';
+      } else if (isFile) {
+        el.envDiagnosticTitle.textContent = 'Aviso: Archivo abierto localmente (file://)';
+        el.envDiagnosticBody.textContent =
+          'Android Chrome exige HTTPS para video continuo. Usa "CÁMARA NATIVA DEL TELÉFONO" aquí o sube index.html gratis a Netlify Drop (https://).';
+      } else if (!isSecure) {
+        el.envDiagnosticTitle.textContent = 'Aviso: Conexión no segura (HTTP)';
+        el.envDiagnosticBody.textContent =
+          'Activa HTTPS o usa "CÁMARA NATIVA DEL TELÉFONO" para capturar el gráfico sin restricciones.';
+      } else {
+        el.envDiagnosticTitle.textContent = 'Entorno Seguro Detectado (HTTPS)';
+        el.envDiagnosticBody.textContent =
+          'Si Chrome te pide permiso de cámara, toca "Permitir". Si lo bloqueaste antes, entra al ícono de ajustes junto a la URL > Permisos > Cámara.';
+      }
+    }
+
+    function updateHeaderStatus(mode, text) {
+      el.headerStatusText.textContent = text;
+      if (mode === 'live') {
+        el.headerStatusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-bull/15 text-bull border border-bull/30';
+        el.headerStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-bull animate-pulse';
+      } else if (mode === 'photo') {
+        el.headerStatusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-gold-500/20 text-gold-400 border border-gold-500/40';
+        el.headerStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-gold-400';
+      } else {
+        el.headerStatusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        el.headerStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+      }
+    }
+
+    async function populateCameraDevices() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoInputs = devices.filter((d) => d.kind === 'videoinput');
+        el.cameraDeviceSelect.innerHTML = '<option value="">Lente automático</option>';
+        videoInputs.forEach((dev, idx) => {
+          const opt = document.createElement('option');
+          opt.value = dev.deviceId;
+          opt.textContent = dev.label || `Cámara ${idx + 1}`;
+          if (dev.deviceId === state.selectedDeviceId) opt.selected = true;
+          el.cameraDeviceSelect.appendChild(opt);
+        });
+      } catch (_) {}
+    }
+
+    function stopCurrentStream() {
+      if (state.stream) {
+        state.stream.getTracks().forEach((t) => t.stop());
+        state.stream = null;
+      }
+      state.torchOn = false;
+    }
+
+    async function startLiveCamera(customConstraints = null) {
+      stopCurrentStream();
+      state.isStaticSnapshot = false;
+      el.snapshotPreview.classList.add('hidden');
+      el.cameraVideo.classList.remove('hidden');
+      el.btnResumeLiveVideo.classList.add('hidden');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showCameraFallback(
+          'Navegador sin soporte WebRTC directo',
+          'Usa el botón dorado "CÁMARA NATIVA DEL TELÉFONO" para abrir la cámara de tu equipo y analizar la foto al instante.'
+        );
+        return;
+      }
+
+      const primaryConstraints = customConstraints || {
+        audio: false,
+        video: state.selectedDeviceId
+          ? { deviceId: { exact: state.selectedDeviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+          : { facingMode: { ideal: state.facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      };
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia(primaryConstraints);
+        attachStreamSuccess(stream);
+      } catch (err) {
+        if (err.name === 'OverconstrainedError' || err.name === 'NotFoundError') {
+          try {
+            const fallbackStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            attachStreamSuccess(fallbackStream);
+            return;
+          } catch (err2) {
+            handleCameraError(err2);
+            return;
+          }
+        }
+        handleCameraError(err);
+      }
+    }
+
+    async function attachStreamSuccess(stream) {
+      state.stream = stream;
+      el.cameraVideo.srcObject = stream;
+      try {
+        await el.cameraVideo.play();
+      } catch (_) {}
+
+      el.cameraFallbackOverlay.classList.add('hidden');
+      updateHeaderStatus('live', 'CÁMARA EN VIVO');
+      el.facingLabel.textContent = state.facingMode === 'environment' ? 'Trasera' : 'Frontal';
+      await populateCameraDevices();
+    }
+
+    function handleCameraError(err) {
+      updateHeaderStatus('warn', 'CÁMARA EN PAUSA');
+      let title = 'No se pudo iniciar el video continuo';
+      let msg = 'Usa el botón dorado "CÁMARA NATIVA DEL TELÉFONO" para capturar el gráfico directamente.';
+
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        title = 'Permiso de cámara bloqueado por el entorno o navegador';
+        msg = 'Si estás en vista previa o archivo local, usa "CÁMARA NATIVA DEL TELÉFONO". En enlace HTTPS, habilita Cámara en los permisos de Chrome.';
+      } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+        title = 'Sensor ocupado por otra aplicación';
+        msg = 'Cierra otras apps que usen la cámara (WhatsApp, Cámara, videollamadas) o usa "CÁMARA NATIVA DEL TELÉFONO".';
+      } else if (err.name === 'NotFoundError') {
+        title = 'No se detectó cámara física';
+        msg = 'Puedes subir una captura de pantalla de tu gráfica para analizarla al instante.';
+      }
+      showCameraFallback(title, msg);
+    }
+
+    function showCameraFallback(title, msg) {
+      el.fallbackTitle.textContent = title;
+      el.fallbackMessage.textContent = msg;
+      diagnoseEnvironment();
+      el.cameraFallbackOverlay.classList.remove('hidden');
+    }
+
+    async function toggleTorch() {
+      if (!state.stream) return;
+      const track = state.stream.getVideoTracks()[0];
+      if (!track || !track.getCapabilities) return;
+      const caps = track.getCapabilities();
+      if (!caps.torch) {
+        alert('Esta lente no soporta linterna desde el navegador.');
+        return;
+      }
+      try {
+        state.torchOn = !state.torchOn;
+        await track.applyConstraints({ advanced: [{ torch: state.torchOn }] });
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 5. STATIC IMAGE / NATIVE PHONE CAMERA / CLIPBOARD HANDLER
+    // =========================================================================
+    function loadStaticImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.isStaticSnapshot = true;
+        el.cameraVideo.classList.add('hidden');
+        el.cameraFallbackOverlay.classList.add('hidden');
+        el.snapshotPreview.src = e.target.result;
+        el.snapshotPreview.classList.remove('hidden');
+        el.btnResumeLiveVideo.classList.remove('hidden');
+        updateHeaderStatus('photo', 'CAPTURA CARGADA');
+        runChartScan();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // =========================================================================
+    // 6. FRAME CAPTURE WITH REAL DIGITAL ZOOM CROP
+    // =========================================================================
+    function captureCurrentFrameDataUrl() {
+      const canvas = el.captureCanvas;
+      const ctx = canvas.getContext('2d');
+      const zoom = state.zoom;
+
+      let sourceEl = null;
+      let srcW = 0;
+      let srcH = 0;
+
+      if (state.isStaticSnapshot && el.snapshotPreview.naturalWidth > 0) {
+        sourceEl = el.snapshotPreview;
+        srcW = el.snapshotPreview.naturalWidth;
+        srcH = el.snapshotPreview.naturalHeight;
+      } else if (el.cameraVideo.videoWidth > 0) {
+        sourceEl = el.cameraVideo;
+        srcW = el.cameraVideo.videoWidth;
+        srcH = el.cameraVideo.videoHeight;
+      } else {
+        return null;
+      }
+
+      const cropW = Math.floor(srcW / zoom);
+      const cropH = Math.floor(srcH / zoom);
+      const cropX = Math.floor((srcW - cropW) / 2);
+      const cropY = Math.floor((srcH - cropH) / 2);
+
+      const targetW = Math.min(1280, cropW);
+      const targetH = Math.max(1, Math.floor((cropH / cropW) * targetW));
+
+      canvas.width = targetW;
+      canvas.height = targetH;
+
+      ctx.filter = state.enhanceOn ? 'contrast(1.16) saturate(1.14)' : 'none';
+      ctx.drawImage(sourceEl, cropX, cropY, cropW, cropH, 0, 0, targetW, targetH);
+      return { dataUrl: canvas.toDataURL('image/jpeg', 0.88), canvas };
+    }
+
+    // =========================================================================
+    // 7. DUAL ANALYSIS ENGINE: GEMINI 2.5 FLASH + LOCAL OPTICAL ANALYZER
+    // =========================================================================
+    function getSuggestedExpiry(tf) {
+      const map = {
+        '5s': '15s - 30s',
+        '15s': '30s - 1m',
+        '30s': '1m - 2m',
+        '1m': '1m - 3m',
+        '2m': '2m - 5m',
+        '5m': '5m - 15m',
+        '15m': '30m - 1H',
+        '30m': '1H - 2H',
+        '1H': '2H - 4H',
+        '4H': 'Swing 1D',
+        '1D': 'Multi-día',
+      };
+      return map[tf] || '2m - 5m';
+    }
+
+    function analyzeFrameLocally(canvas, assetSymbol, tf, method) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const imgData = ctx.getImageData(0, 0, w, h).data;
+
+      let bullPixels = 0;
+      let bearPixels = 0;
+      let bullWeightedY = 0;
+      let bearWeightedY = 0;
+
+      const xStart = Math.floor(w * 0.12);
+      const xEnd = Math.floor(w * 0.88);
+      const yStart = Math.floor(h * 0.14);
+      const yEnd = Math.floor(h * 0.86);
+
+      for (let y = yStart; y < yEnd; y += 3) {
+        for (let x = xStart; x < xEnd; x += 3) {
+          const i = (y * w + x) * 4;
+          const r = imgData[i];
+          const g = imgData[i + 1];
+          const b = imgData[i + 2];
+
+          if (g > 110 && g > r * 1.25 && g > b * 1.08) {
+            bullPixels++;
+            bullWeightedY += y;
+          } else if (r > 120 && r > g * 1.32 && r > b * 1.25) {
+            bearPixels++;
+            bearWeightedY += y;
+          }
+        }
+      }
+
+      const totalCandles = Math.max(1, bullPixels + bearPixels);
+      const bullRatio = bullPixels / totalCandles;
+      const bearRatio = bearPixels / totalCandles;
+
+      const avgBullY = bullPixels > 0 ? bullWeightedY / bullPixels : h * 0.5;
+      const avgBearY = bearPixels > 0 ? bearWeightedY / bearPixels : h * 0.5;
+
+      let direction = 'RANGO / ESPERAR';
+      let confidence = 64;
+      let trend = 'CONSOLIDACIÓN';
+
+      if (bullRatio > 0.56 && avgBullY <= avgBearY) {
+        direction = 'COMPRA / CALL ↑';
+        trend = 'ALCISTA';
+        confidence = Math.min(89, Math.round(66 + (bullRatio - 0.5) * 65));
+      } else if (bearRatio > 0.56 && avgBearY <= avgBullY) {
+        direction = 'VENTA / PUT ↓';
+        trend = 'BAJISTA';
+        confidence = Math.min(89, Math.round(66 + (bearRatio - 0.5) * 65));
+      } else if (bullPixels < 25 && bearPixels < 25) {
+        direction = 'ENCUADRAR VELAS';
+        trend = 'BAJA VISIBILIDAD';
+        confidence = 50;
+      }
+
+      const isOTC = assetSymbol.includes('OTC');
+      const expiry = getSuggestedExpiry(tf);
+
+      return {
+        source: 'ÓPTICA LOCAL',
+        direction,
+        confidence,
+        trend,
+        headline:
+          direction === 'ENCUADRAR VELAS'
+            ? `Acerca más la cámara a las velas de ${assetSymbol} (${tf}) evitando reflejos para medir impulso.`
+            : `Lectura en ${assetSymbol} (${tf}): predominio de presión ${trend.toLowerCase()} (${Math.round(Math.max(bullRatio, bearRatio) * 100)}% masa cromática de velas).`,
+        expiry,
+        entry: direction.includes('COMPRA') ? 'Retroceso a OB / Soporte' : direction.includes('VENTA') ? 'Pullback a Resistencia' : 'Esperar ruptura',
+        sl: direction.includes('COMPRA') ? 'Bajo último mínimo' : direction.includes('VENTA') ? 'Sobre último máximo' : 'N/A',
+        tp: direction.includes('COMPRA') ? 'Liquidez EQH (+1:2)' : direction.includes('VENTA') ? 'Liquidez EQL (+1:2)' : 'N/A',
+        rr: direction.includes('RANGO') || direction.includes('ENCUADRAR') ? 'Sin gatillo' : '1 : 2.1',
+        structure:
+          trend === 'ALCISTA'
+            ? `Impulso alcista dominante en ${tf}. Vigilar continuación BOS sobre máximos recientes.`
+            : trend === 'BAJISTA'
+            ? `Presión vendedora activa en ${tf}. Vigilar ruptura de mínimos locales (BOS bajista).`
+            : `Equilibrio entre compradores y vendedores en ${assetSymbol}. Evitar operar en medio del rango.`,
+        liquidity: isOTC
+          ? 'Mercado OTC: vigilar barridos de mechas sobre números redondos (.000 / .500) antes de entrar.'
+          : 'Vigilar toma de liquidez en máximos/mínimos de sesión y mitigación de FVG reciente.',
+        candles:
+          trend === 'ALCISTA'
+            ? 'Velas verdes con cierre en tercio superior. Confirmar con vela de rechazo en soporte.'
+            : trend === 'BAJISTA'
+            ? 'Velas rojas con cuerpo dominante. Confirmar rechazo en techo antes de ejecutar PUT.'
+            : 'Mechas mixtas de indecisión (Doji / Spinning Tops). Esperar vela envolvente clara.',
+        risk: `Expiración sugerida: ${expiry}. Arriesga máx. 1-2% por operación; evita martingala si el precio sigue lateral.`,
+      };
+    }
+
+    async function analyzeFrameWithGemini(base64DataUrl, assetSymbol, tf, method) {
+      const ai = new GoogleGenAI({ apiKey: state.apiKey });
+      const base64Clean = base64DataUrl.split(',')[1];
+
+      const prompt = `Eres un analista institucional experto en trading técnico, Smart Money Concepts (SMC/ICT), Acción del Precio y opciones binarias/digitales en IQ Option y Exnova (incluyendo mercados OTC).
+Analiza esta captura de pantalla/cámara del gráfico de ${assetSymbol} en temporalidad ${tf} bajo enfoque ${method}.
+Responde ÚNICAMENTE con un objeto JSON válido (sin markdown, sin backticks) con esta estructura exacta:
+{
+  "direction": "COMPRA / CALL ↑" o "VENTA / PUT ↓" o "RANGO / ESPERAR",
+  "confidence": numero entre 55 y 95,
+  "trend": "ALCISTA" o "BAJISTA" o "CONSOLIDACIÓN",
+  "headline": "Resumen ejecutivo directo en 1-2 líneas",
+  "expiry": "Expiración recomendada (ej. 1m - 3m o Intradía)",
+  "entry": "Zona exacta de entrada",
+  "sl": "Nivel lógico de invalidación / Stop Loss",
+  "tp": "Objetivo de liquidez / Take Profit",
+  "rr": "Ratio Riesgo/Beneficio (ej. 1 : 2.5)",
+  "structure": "Análisis de estructura BOS, CHoCH y tendencia",
+  "liquidity": "Order Blocks, FVG y barridos de liquidez visibles",
+  "candles": "Patrones de velas japonesas y rechazo en soportes/resistencias",
+  "risk": "Consejo puntual de gatillo y gestión de riesgo"
+}`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              { text: prompt },
+              {
+                inlineData: {
+                  mimeType: 'image/jpeg',
+                  data: base64Clean,
+                },
+              },
+            ],
+          },
+        ],
+      });
+
+      const rawText = (response.text || '').trim().replace(/^```json\s*/i, '').replace(/```$/i, '');
+      const parsed = JSON.parse(rawText);
+      return {
+        source: 'GEMINI 2.5 FLASH',
+        direction: parsed.direction || 'RANGO / ESPERAR',
+        confidence: Number(parsed.confidence) || 75,
+        trend: parsed.trend || 'NEUTRAL',
+        headline: parsed.headline || 'Análisis completado.',
+        expiry: parsed.expiry || getSuggestedExpiry(tf),
+        entry: parsed.entry || '--',
+        sl: parsed.sl || '--',
+        tp: parsed.tp || '--',
+        rr: parsed.rr || '1 : 2',
+        structure: parsed.structure || '--',
+        liquidity: parsed.liquidity || '--',
+        candles: parsed.candles || '--',
+        risk: parsed.risk || '--',
+      };
+    }
+
+    // =========================================================================
+    // 8. RENDER RESULTS & SESSION BITÁCORA
+    // =========================================================================
+    function renderDiagnostic(result, thumbUrl, assetSymbol, tf) {
+      const nowStr = new Date().toLocaleTimeString('es-PE', { hour12: false });
+
+      el.analysisSourceTag.textContent = result.source;
+      el.analysisTimestamp.textContent = `${assetSymbol} • ${tf} • ${nowStr}`;
+      el.verdictConfidence.textContent = `${result.confidence}%`;
+      el.verdictHeadline.textContent = result.headline;
+
+      el.planExpiry.textContent = result.expiry;
+      el.planEntry.textContent = result.entry;
+      el.planSL.textContent = result.sl;
+      el.planTP.textContent = result.tp;
+
+      el.trendTag.textContent = result.trend;
+      el.structureDetail.textContent = result.structure;
+      el.liquidityDetail.textContent = result.liquidity;
+      el.candlesDetail.textContent = result.candles;
+      el.riskDetail.textContent = result.risk;
+      el.rrBadge.textContent = `R:R ${result.rr}`;
+
+      const isBull = result.direction.includes('COMPRA') || result.direction.includes('CALL');
+      const isBear = result.direction.includes('VENTA') || result.direction.includes('PUT');
+
+      el.verdictBadge.textContent = result.direction;
+      el.liveSignalPill.classList.remove('hidden');
+      el.pillDirectionText.textContent = result.direction;
+      el.pillConfidenceText.textContent = `${result.confidence}%`;
+
+      if (isBull) {
+        el.verdictBadge.className = 'px-3 py-1 rounded-lg font-mono text-sm font-extrabold bg-bull/20 text-bull border border-bull/40';
+        el.trendTag.className = 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-bull/20 text-bull font-bold';
+        el.pillDirectionDot.className = 'w-2.5 h-2.5 rounded-full bg-bull';
+      } else if (isBear) {
+        el.verdictBadge.className = 'px-3 py-1 rounded-lg font-mono text-sm font-extrabold bg-bear/20 text-bear border border-bear/40';
+        el.trendTag.className = 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-bear/20 text-bear font-bold';
+        el.pillDirectionDot.className = 'w-2.5 h-2.5 rounded-full bg-bear';
+      } else {
+        el.verdictBadge.className = 'px-3 py-1 rounded-lg font-mono text-sm font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        el.trendTag.className = 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold';
+        el.pillDirectionDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+      }
+
+      state.history.unshift({
+        id: Date.now(),
+        time: nowStr,
+        asset: assetSymbol,
+        tf,
+        thumb: thumbUrl,
+        ...result,
+      });
+      if (state.history.length > 30) state.history.pop();
+      renderHistoryList();
+    }
+
+    function renderHistoryList() {
+      el.historyCountBadge.textContent = state.history.length;
+      if (state.history.length === 0) {
+        el.historyList.innerHTML = '<div class="text-center py-6 text-xs text-slate-500 font-mono">Tus escaneos en vivo aparecerán aquí con miniatura y diagnóstico completo.</div>';
+        return;
+      }
+
+      el.historyList.innerHTML = state.history
+        .map((item) => {
+          const isBull = item.direction.includes('COMPRA');
+          const isBear = item.direction.includes('VENTA');
+          const colorCls = isBull ? 'text-bull' : isBear ? 'text-bear' : 'text-amber-300';
+          return `
+            <div class="bg-panel border border-slate-800 hover:border-slate-700 rounded-xl p-2 flex items-center gap-2.5 transition">
+              <img src="${item.thumb}" alt="Captura" class="w-14 h-10 object-cover rounded-lg border border-slate-700 shrink-0" />
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-mono text-[11px] font-bold text-white truncate">${item.asset} (${item.tf})</span>
+                  <span class="font-mono text-[10px] text-slate-400">${item.time}</span>
+                </div>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span class="font-mono text-[11px] font-extrabold ${colorCls}">${item.direction}</span>
+                  <span class="font-mono text-[10px] text-gold-400">${item.confidence}%</span>
+                  <span class="font-mono text-[10px] text-slate-400">Exp: ${item.expiry}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    async function runChartScan() {
+      if (state.isScanning) return;
+      const frame = captureCurrentFrameDataUrl();
+      if (!frame) {
+        showCameraFallback(
+          'Primero enciende la cámara o toma una foto',
+          'Pulsa "ENCENDER CÁMARA EN VIVO" o el botón dorado "CÁMARA NATIVA DEL TELÉFONO" para capturar la gráfica.'
+        );
+        return;
+      }
+
+      state.isScanning = true;
+      el.scanBeam.classList.remove('hidden');
+      el.btnScanNowText.textContent = 'ANALIZANDO VELAS...';
+
+      const assetSymbol = state.selectedAsset.symbol;
+      const tf = el.timeframeSelect.value;
+      const method = el.methodSelect.value;
+
+      try {
+        let result;
+        if (state.apiKey) {
+          try {
+            result = await analyzeFrameWithGemini(frame.dataUrl, assetSymbol, tf, method);
+          } catch (apiErr) {
+            console.warn('Fallback a óptica local por error API:', apiErr);
+            result = analyzeFrameLocally(frame.canvas, assetSymbol, tf, method);
+            result.source = 'ÓPTICA LOCAL (API FALLBACK)';
+          }
+        } else {
+          result = analyzeFrameLocally(frame.canvas, assetSymbol, tf, method);
+        }
+        renderDiagnostic(result, frame.dataUrl, assetSymbol, tf);
+      } finally {
+        state.isScanning = false;
+        el.scanBeam.classList.add('hidden');
+        el.btnScanNowText.textContent = 'ESCANEAR GRÁFICA AHORA';
+      }
+    }
+
+    // =========================================================================
+    // 9. AUTO LIVE LOOP (CONTINUOUS SCANNING)
+    // =========================================================================
+    function toggleAutoLoop() {
+      state.autoLoopActive = !state.autoLoopActive;
+      if (state.autoLoopActive) {
+        el.autoLoopDot.className = 'w-2.5 h-2.5 rounded-full bg-bull animate-ping';
+        el.autoLoopText.textContent = 'DETENER AUTO';
+        el.btnToggleAutoLoop.classList.add('border-bull/60', 'text-bull');
+        el.autoLoopBarWrapper.classList.remove('hidden');
+
+        runChartScan();
+        let elapsed = 0;
+        const step = 200;
+
+        state.autoLoopProgressTimer = setInterval(() => {
+          elapsed += step;
+          const pct = Math.min(100, (elapsed / state.loopIntervalMs) * 100);
+          el.autoLoopProgressBar.style.width = `${pct}%`;
+          if (elapsed >= state.loopIntervalMs) {
+            elapsed = 0;
+            runChartScan();
+          }
+        }, step);
+      } else {
+        clearInterval(state.autoLoopProgressTimer);
+        el.autoLoopDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+        el.autoLoopText.textContent = `AUTO EN VIVO (${state.loopIntervalMs / 1000}s)`;
+        el.btnToggleAutoLoop.classList.remove('border-bull/60', 'text-bull');
+        el.autoLoopBarWrapper.classList.add('hidden');
+        el.autoLoopProgressBar.style.width = '0%';
+      }
+    }
+
+    // =========================================================================
+    // 10. ASSET PICKER & ENCYCLOPEDIA RENDERERS
+    // =========================================================================
+    function updateSelectedAssetUI() {
+      const a = state.selectedAsset;
+      el.selectedAssetBadge.textContent = a.cat;
+      el.selectedAssetLabel.textContent = a.symbol;
+      el.hudAssetTag.textContent = `${a.symbol} • ${el.timeframeSelect.value}`;
+    }
+
+    function renderAssetGrid() {
+      const q = document.getElementById('assetSearchInput').value.trim().toLowerCase();
+      const filtered = BROKER_ASSETS.filter((item) => {
+        const matchCat = state.assetFilterCat === 'ALL' || item.cat === state.assetFilterCat;
+        const matchQuery = !q || item.symbol.toLowerCase().includes(q) || item.name.toLowerCase().includes(q);
+        return matchCat && matchQuery;
+      });
+
+      const grid = document.getElementById('assetGridList');
+      grid.innerHTML = filtered
+        .map((item) => {
+          const isSelected = item.symbol === state.selectedAsset.symbol;
+          const badgeColor =
+            item.cat === 'OTC'
+              ? 'bg-gold-500/20 text-gold-400 border-gold-500/30'
+              : item.cat === 'CRYPTO'
+              ? 'bg-purple-500/20 text-purple-300 border-purple-500/30'
+              : 'bg-slate-800 text-slate-300 border-slate-700';
+
+          return `
+            <button data-symbol="${item.symbol}" class="asset-item-btn text-left p-2.5 rounded-xl border ${
+              isSelected ? 'bg-gold-500/15 border-gold-400' : 'bg-panel hover:bg-elevated border-slate-800'
+            } flex items-center justify-between gap-2 transition">
+              <div>
+                <div class="font-mono text-xs font-extrabold text-white">${item.symbol}</div>
+                <div class="text-[11px] text-slate-400">${item.name}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold border ${badgeColor}">${item.cat}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      grid.querySelectorAll('.asset-item-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sym = btn.getAttribute('data-symbol');
+          const found = BROKER_ASSETS.find((x) => x.symbol === sym);
+          if (found) {
+            state.selectedAsset = found;
+            updateSelectedAssetUI();
+            document.getElementById('assetPickerModal').classList.add('hidden');
+          }
+        });
+      });
+    }
+
+    function renderEncyclopedia(filter = '') {
+      const q = filter.trim().toLowerCase();
+      const items = KNOWLEDGE_ITEMS.filter(
+        (k) => !q || k.title.toLowerCase().includes(q) || k.desc.toLowerCase().includes(q) || k.category.toLowerCase().includes(q)
+      );
+      document.getElementById('encyclopediaContent').innerHTML = items
+        .map(
+          (k) => `
+          <div class="bg-panel border border-slate-800 rounded-xl p-3">
+            <span class="font-mono text-[10px] text-gold-400 font-bold uppercase">${k.category}</span>
+            <h3 class="font-mono text-xs font-extrabold text-white mt-0.5 mb-1">${k.title}</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">${k.desc}</p>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // =========================================================================
+    // 11. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    document.getElementById('btnStartCameraTop').addEventListener('click', () => startLiveCamera());
+    document.getElementById('btnRetryCamera').addEventListener('click', () => startLiveCamera());
+
+    document.getElementById('btnFlipCamera').addEventListener('click', () => {
+      state.selectedDeviceId = '';
+      state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+      startLiveCamera();
+    });
+
+    el.cameraDeviceSelect.addEventListener('change', (e) => {
+      state.selectedDeviceId = e.target.value;
+      startLiveCamera();
+    });
+
+    document.getElementById('btnToggleTorch').addEventListener('click', toggleTorch);
+
+    document.getElementById('btnToggleEnhance').addEventListener('click', (e) => {
+      state.enhanceOn = !state.enhanceOn;
+      el.cameraVideo.classList.toggle('screen-enhance', state.enhanceOn);
+      el.snapshotPreview.classList.toggle('screen-enhance', state.enhanceOn);
+      e.target.classList.toggle('bg-gold-500/20', state.enhanceOn);
+      e.target.classList.toggle('text-gold-400', state.enhanceOn);
+    });
+
+    document.getElementById('btnToggleGrid').addEventListener('click', (e) => {
+      state.gridOn = !state.gridOn;
+      el.hudOverlay.classList.toggle('hidden', !state.gridOn);
+      e.target.classList.toggle('bg-gold-500/20', state.gridOn);
+      e.target.classList.toggle('text-gold-400', state.gridOn);
+    });
+
+    el.zoomSlider.addEventListener('input', (e) => {
+      state.zoom = parseFloat(e.target.value);
+      el.zoomValueText.textContent = `${state.zoom.toFixed(1)}x`;
+      el.hudResolutionTag.textContent = `ZOOM ${state.zoom.toFixed(1)}x`;
+      el.cameraVideo.style.transform = `scale(${state.zoom})`;
+      el.snapshotPreview.style.transform = `scale(${state.zoom})`;
+    });
+
+    document.getElementById('viewportContainer').addEventListener('click', (e) => {
+      if (e.target.closest('button') || e.target.closest('label')) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const pct = Math.max(8, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
+      el.srGuideLine.style.top = `${pct}%`;
+    });
+
+    document.getElementById('nativeCameraInput').addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) loadStaticImageFile(e.target.files[0]);
+    });
+    document.getElementById('galleryUploadInput').addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) loadStaticImageFile(e.target.files[0]);
+    });
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          loadStaticImageFile(item.getAsFile());
+          break;
+        }
+      }
+    });
+
+    el.btnResumeLiveVideo.addEventListener('click', () => startLiveCamera());
+    el.btnScanNow.addEventListener('click', runChartScan);
+    el.btnToggleAutoLoop.addEventListener('click', toggleAutoLoop);
+    el.timeframeSelect.addEventListener('change', updateSelectedAssetUI);
+
+    document.getElementById('btnOpenAssetPicker').addEventListener('click', () => {
+      renderAssetGrid();
+      document.getElementById('assetPickerModal').classList.remove('hidden');
+      document.getElementById('assetSearchInput').focus();
+    });
+    document.getElementById('btnCloseAssetPicker').addEventListener('click', () => {
+      document.getElementById('assetPickerModal').classList.add('hidden');
+    });
+    document.getElementById('assetSearchInput').addEventListener('input', renderAssetGrid);
+    document.querySelectorAll('.asset-cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.assetFilterCat = btn.getAttribute('data-cat');
+        document.querySelectorAll('.asset-cat-btn').forEach((b) => {
+          b.className = 'asset-cat-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-panel text-slate-300 border border-slate-700 shrink-0';
+        });
+        btn.className = 'asset-cat-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-gold-500 text-obsidian shrink-0';
+        renderAssetGrid();
+      });
+    });
+
+    const openCamHelp = () => document.getElementById('camHelpModal').classList.remove('hidden');
+    document.getElementById('btnOpenCamHelp').addEventListener('click', openCamHelp);
+    document.getElementById('btnShowCamStepsInline').addEventListener('click', openCamHelp);
+    document.getElementById('btnCloseCamHelp').addEventListener('click', () => {
+      document.getElementById('camHelpModal').classList.add('hidden');
+    });
+
+    document.getElementById('btnOpenSettings').addEventListener('click', () => {
+      document.getElementById('apiKeyInput').value = state.apiKey;
+      document.getElementById('loopIntervalSelect').value = String(state.loopIntervalMs);
+      document.getElementById('settingsModal').classList.remove('hidden');
+    });
+    document.getElementById('btnCloseSettings').addEventListener('click', () => {
+      document.getElementById('settingsModal').classList.add('hidden');
+    });
+    document.getElementById('btnSaveSettings').addEventListener('click', () => {
+      state.apiKey = document.getElementById('apiKeyInput').value.trim();
+      state.loopIntervalMs = Number(document.getElementById('loopIntervalSelect').value) || 6000;
+      localStorage.setItem('chart_vision_gemini_key', state.apiKey);
+      localStorage.setItem('chart_vision_loop_ms', String(state.loopIntervalMs));
+      el.engineBadgeText.textContent = state.apiKey ? 'Gemini 2.5' : 'IA Local';
+      el.autoLoopText.textContent = `AUTO EN VIVO (${state.loopIntervalMs / 1000}s)`;
+      document.getElementById('settingsModal').classList.add('hidden');
+    });
+    document.getElementById('btnRemoveKey').addEventListener('click', () => {
+      state.apiKey = '';
+      localStorage.removeItem('chart_vision_gemini_key');
+      document.getElementById('apiKeyInput').value = '';
+      el.engineBadgeText.textContent = 'IA Local';
+    });
+
+    document.getElementById('btnOpenEncyclopedia').addEventListener('click', () => {
+      renderEncyclopedia();
+      document.getElementById('encyclopediaModal').classList.remove('hidden');
+    });
+    document.getElementById('btnCloseEncyclopedia').addEventListener('click', () => {
+      document.getElementById('encyclopediaModal').classList.add('hidden');
+    });
+    document.getElementById('encyclopediaSearch').addEventListener('input', (e) => renderEncyclopedia(e.target.value));
+
+    document.getElementById('btnClearHistory').addEventListener('click', () => {
+      state.history = [];
+      renderHistoryList();
+    });
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const clean = state.history.map(({ thumb, ...rest }) => rest);
+      const blob = new Blob([JSON.stringify(clean, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `lecturas-trading-${Date.now()}.json`;
+      a.click();
+    });
+    document.getElementById('btnExportMd').addEventListener('click', () => {
+      const md = state.history
+        .map(
+          (h) =>
+            `### ${h.asset} (${h.tf}) — ${h.time}
+- **Señal:** ${h.direction} (${h.confidence}%)
+- **Expiración:** ${h.expiry}
+- **Estructura:** ${h.structure}
+- **Liquidez:** ${h.liquidity}
+`
+        )
+        .join('
+---
+');
+      const blob = new Blob([md || '# Sin lecturas registradas'], { type: 'text/markdown' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `bitacora-trading-${Date.now()}.md`;
+      a.click();
+    });
+
+    el.engineBadgeText.textContent = state.apiKey ? 'Gemini 2.5' : 'IA Local';
+    el.autoLoopText.textContent = `AUTO EN VIVO (${state.loopIntervalMs / 1000}s)`;
+    updateSelectedAssetUI();
+    diagnoseEnvironment();
+    startLiveCamera();
+  </script>
+</body>
+</html>
